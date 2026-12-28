@@ -8,13 +8,13 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#e5e1e6">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 </head>
 <body>
 <main>
   <section class="stage" aria-label="3D 模型">
-    <img class="poster" src="renders/smile_front.webp" alt="模型正面渲染图" width="1100" height="1360">
+    <img class="poster" src="renders/smile_front.webp?v=2" alt="模型正面渲染图" width="1100" height="1360">
     <canvas id="view" tabindex="0" aria-label="3D 头部模型，拖动旋转，滚轮或双指缩放，方向键也可以旋转"></canvas>
     <p id="status" role="status">载入模型</p>
   </section>
@@ -58,17 +58,17 @@
   <section class="gallery" aria-labelledby="g">
     <h2 id="g">渲染图</h2>
     <div class="shots">
-      <figure><img loading="lazy" src="renders/neutral_front.webp" width="1100" height="1360" alt="中性脸，正面"><figcaption>中性，正面</figcaption></figure>
-      <figure><img loading="lazy" src="renders/neutral_oblique.webp" width="1100" height="1360" alt="中性脸，斜面"><figcaption>中性，斜面</figcaption></figure>
-      <figure><img loading="lazy" src="renders/neutral_side.webp" width="1100" height="1360" alt="中性脸，侧面"><figcaption>中性，侧面</figcaption></figure>
-      <figure><img loading="lazy" src="renders/smile_front.webp" width="1100" height="1360" alt="露齿笑，正面"><figcaption>露齿笑，正面</figcaption></figure>
-      <figure><img loading="lazy" src="renders/smile_oblique.webp" width="1100" height="1360" alt="露齿笑，斜面"><figcaption>露齿笑，斜面</figcaption></figure>
-      <figure><img loading="lazy" src="renders/smile_side.webp" width="1100" height="1360" alt="露齿笑，侧面"><figcaption>露齿笑，侧面</figcaption></figure>
+      <figure><img loading="lazy" src="renders/neutral_front.webp?v=2" width="1100" height="1360" alt="中性脸，正面"><figcaption>中性，正面</figcaption></figure>
+      <figure><img loading="lazy" src="renders/neutral_oblique.webp?v=2" width="1100" height="1360" alt="中性脸，斜面"><figcaption>中性，斜面</figcaption></figure>
+      <figure><img loading="lazy" src="renders/neutral_side.webp?v=2" width="1100" height="1360" alt="中性脸，侧面"><figcaption>中性，侧面</figcaption></figure>
+      <figure><img loading="lazy" src="renders/smile_front.webp?v=2" width="1100" height="1360" alt="露齿笑，正面"><figcaption>露齿笑，正面</figcaption></figure>
+      <figure><img loading="lazy" src="renders/smile_oblique.webp?v=2" width="1100" height="1360" alt="露齿笑，斜面"><figcaption>露齿笑，斜面</figcaption></figure>
+      <figure><img loading="lazy" src="renders/smile_side.webp?v=2" width="1100" height="1360" alt="露齿笑，侧面"><figcaption>露齿笑，侧面</figcaption></figure>
     </div>
-    <p class="credit"><a href="blender/ViperHead-Reference.blend" download>下载 Blender 工程</a>（.blend，21 MB，用 Blender 5.3 制作），也可以在 <a href="https://github.com/darioonlyhas1ball/viper-head">GitHub 仓库</a>里查看。</p>
+    <p class="credit"><a href="blender/ViperHead-Reference.blend" download>下载 Blender 工程</a>（.blend，18 MB，用 Blender 5.3 制作），也可以在 <a href="https://github.com/darioonlyhas1ball/viper-head">GitHub 仓库</a>里查看。</p>
     <p class="credit">这是用来看比例和转折的参考模型，不是游戏里使用的网格。头部基础网格来自 MakeHuman（CC0）。网页使用 three.js 和 meshoptimizer（MIT）。</p>
   </section>
 </main>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>

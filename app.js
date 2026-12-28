@@ -19,13 +19,13 @@ const CENTER = new THREE.Vector3(0, 0.072, 0.012);
 
 const LIGHTS = [
   // Blender position (x, y, z), watts, linear colour, radius
-  [[0.4, -0.85, 0.54], 5.0, [1, 0.956, 0.956], 0.18], // key
+  [[0.4, -0.85, 0.54], 4.5, [1, 0.956, 0.956], 0.4], // key
   [[-0.65, -0.7, 0.22], 3.3, [1, 0.905, 0.871], 0.375], // fill
-  [[0.85, -0.06, 0.26], 3.4, [1, 0.922, 0.888], 0.35], // side
-  [[-0.35, 0.7, 0.55], 3.0, [1, 0.922, 0.871], 0.3], // rim
+  [[0.85, -0.06, 0.26], 4.0, [1, 0.922, 0.888], 0.75], // side
+  [[-0.35, 0.7, 0.55], 3.2, [1, 0.922, 0.871], 0.5], // rim
   [[0, 0.1, 0.95], 3.4, [1, 1, 1], 0.35], // top
 ];
-const WORLD = new THREE.Color(0.855, 0.7605, 0.7605);
+const WORLD = new THREE.Color(0.8963, 0.7605, 0.7305);
 const LEVEL = 0.87; // same brightness on the skin as the Blender render
 for (const [p, watts, c] of LIGHTS) {
   const pos = new THREE.Vector3(p[0], p[2], -p[1]);
@@ -37,10 +37,10 @@ for (const [p, watts, c] of LIGHTS) {
 scene.add(new THREE.AmbientLight(WORLD, 0.55 * Math.PI * LEVEL));
 
 /* reflections: a plain room with the lamps as soft discs */
-function reflections(renderer) {
+function reflections(renderer, lamps) {
   const room = new THREE.Scene();
   room.background = WORLD.clone().multiplyScalar(0.55);
-  for (const [p, watts, c, radius] of LIGHTS) {
+  for (const [p, watts, c, radius] of lamps) {
     const area = Math.PI * radius * radius;
     const m = new THREE.Mesh(
       new THREE.CircleGeometry(radius, 40),
@@ -59,28 +59,34 @@ function reflections(renderer) {
 /* ---------- materials ---------- */
 const loadTexture = new THREE.TextureLoader();
 function texture(file, colour) {
-  const t = loadTexture.load(`assets/${file}`, () => invalidate());
+  const t = loadTexture.load(`assets/${file}?v=2`, () => invalidate());
   t.flipY = false;
   t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.anisotropy = 8;
   return t;
 }
-/* Three shader changes.
+/* Four shader changes.
    1. Soft shadows were computed in Blender and are stored in the vertex colour. The four numbers are the light that is
       left with hair and accessories, for the bare head, and both again with the mouth open and the eyes closed.
       Hair keeps its strand colour there and has the light in alpha.
-   2. The env map only supplies reflections, because the lamps above already give the diffuse light.
-   3. Hair ribbons are single sided cards with their own shading normals, so those are always turned to the viewer. */
+   2. The lamps only give diffuse light and the env map, where they are discs of their real size, only gives reflections.
+   3. Hair ribbons are single sided cards with their own shading normals, so those are always turned to the viewer.
+   4. The eyes mirror one lamp of their own: a small bright spot with a faint ring of glow, as in the Blender file. */
 const POSE = { uDressed: { value: 1 }, uLid: { value: new THREE.Vector2() }, uMouth: { value: 0 }, uSplit: { value: 0 } };
 const swap = (code, from, to) => {
   if (!code.includes(from)) console.warn(`three.js changed, not found: ${from}`);
   return code.replace(from, to);
 };
 const MAPS_CHUNK = swap(THREE.ShaderChunk.lights_fragment_maps, 'irradiance += getIBLIrradiance( geometryNormal );', '');
-function tuned(m, reflect = 1, hair = false) {
+const EYE_GLINT = `
+      vec3 mirrored = reflect( - normalize( vViewPosition ), normal );
+      float toLamp = dot( mirrored, normalize( ( viewMatrix * vec4( 0.40, 0.54, 0.85, 1.0 ) ).xyz + vViewPosition ) );
+      reflectedLight.directSpecular = vec3( 0.13 * smoothstep( 0.936, 0.962, toLamp ) + 1.3 * smoothstep( 0.9895, 0.9945, toLamp ) );`;
+function tuned(m, reflect = 1, kind = '') {
+  const hair = kind === 'hair';
   m.envMapIntensity = reflect;
   if (hair) m.side = THREE.DoubleSide;
-  m.customProgramCacheKey = () => (hair ? 'viper-hair' : 'viper');
+  m.customProgramCacheKey = () => `viper-${kind}`;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, POSE);
     const v = swap(s.vertexShader, '#include <common>', `#include <common>
@@ -89,7 +95,7 @@ function tuned(m, reflect = 1, hair = false) {
       uniform float uDressed, uMouth, uSplit;
       varying float vLight;`);
     s.vertexShader = swap(v, '#include <begin_vertex>', `#include <begin_vertex>
-      ${hair ? 'vLight = 1.15 * kept.a;' : `vec3 rest = ( modelMatrix * vec4( position, 1.0 ) ).xyz;
+      ${hair ? 'vLight = 0.97 * kept.a;' : `vec3 rest = ( modelMatrix * vec4( position, 1.0 ) ).xyz;
       float lid = mix( uLid.y, uLid.x, smoothstep( - 0.004, 0.004, rest.x ) );
       vec2 k = mix( kept.xy, kept.zw, mix( uMouth, lid, smoothstep( uSplit - 0.006, uSplit + 0.006, rest.y ) ) );
       vLight = 1.15 * mix( k.y, k.x, uDressed );`}`);
@@ -100,12 +106,12 @@ function tuned(m, reflect = 1, hair = false) {
       float shine = min( 1.0, vLight );
       reflectedLight.directDiffuse *= vLight;
       reflectedLight.indirectDiffuse *= vLight;
-      reflectedLight.directSpecular *= shine;
+      reflectedLight.directSpecular = vec3( 0.0 );
       reflectedLight.indirectSpecular *= shine;
       #ifdef USE_CLEARCOAT
-        clearcoatSpecularDirect *= shine;
+        clearcoatSpecularDirect = vec3( 0.0 );
         clearcoatSpecularIndirect *= shine;
-      #endif`);
+      #endif${kind === 'eye' ? EYE_GLINT : ''}`);
     if (hair) f = swap(f, '#include <normal_fragment_begin>', `#include <normal_fragment_begin>
       normal = normalize( vNormal );
       if ( dot( normal, normalize( vViewPosition ) ) < 0.0 ) normal = - normal;
@@ -114,7 +120,8 @@ function tuned(m, reflect = 1, hair = false) {
   };
   return m;
 }
-const phys = (c, roughness, spec, o = {}, reflect = 1) => tuned(new THREE.MeshPhysicalMaterial({ color: c, roughness, specularIntensity: Math.min(1, spec * 2), ...o }), reflect);
+const phys = (c, roughness, spec, o = {}, reflect = 1, kind = '') => tuned(new THREE.MeshPhysicalMaterial({ color: c, roughness, specularIntensity: Math.min(1, spec * 2), ...o }), reflect, kind);
+const glow = (r, g, b, k) => ({ emissive: rgb(r, g, b), emissiveIntensity: k });
 const BOTH = { side: THREE.DoubleSide }; // open sheets such as the collar are seen from either side, as in Blender
 
 function materials() {
@@ -124,16 +131,15 @@ function materials() {
   const eye = texture('eye.webp', true);
   return {
     Skin: phys(0xffffff, 1, 0.38, { map: skin, roughnessMap: texture('rough.webp', false) }),
-    MouthInner: phys(rgb(84, 26, 30), 0.7, 0.1, BOTH, 0.2),
-    Eye: phys(0xffffff, 0.14, 0.25, { map: eye, clearcoat: 0.9, clearcoatRoughness: 0.11, emissive: 0xffffff, emissiveMap: eye, emissiveIntensity: 0.03 }, 0.12),
-    Caruncle: phys(rgb(214, 112, 104), 0.2, 0.5, { clearcoat: 0.6 }),
-    Teeth: phys(rgb(224, 208, 208), 0.16, 0.5, { clearcoat: 0.3 }),
-    Gum: phys(rgb(186, 88, 90), 0.45, 0.2),
-    Tongue: phys(rgb(166, 66, 68), 0.55, 0.12),
-    Lash: phys(rgb(30, 18, 18), 0.5, 0.3, BOTH),
-    LashLower: phys(rgb(112, 48, 52), 0.5, 0.3, BOTH),
-    Brow: phys(rgb(176, 138, 130), 0.75, 0.1, BOTH),
-    Hair: tuned(new THREE.MeshPhysicalMaterial({ map: streak, vertexColors: true, roughness: 0.38, specularIntensity: 0.9 }), 0.7, true),
+    MouthInner: phys(rgb(150, 56, 58), 0.55, 0.2, { ...glow(150, 56, 58, 0.1), ...BOTH }, 0.2),
+    Eye: phys(0xffffff, 0.14, 0.25, { map: eye, clearcoat: 0.9, clearcoatRoughness: 0.11, emissive: 0xffffff, emissiveMap: eye, emissiveIntensity: 0.1 }, 0.12, 'eye'),
+    Teeth: phys(rgb(238, 224, 229), 0.16, 0.5, { clearcoat: 0.3, ...glow(238, 224, 229, 0.04) }, 0.35),
+    Gum: phys(rgb(190, 92, 94), 0.4, 0.25, glow(190, 92, 94, 0.05)),
+    Tongue: phys(rgb(186, 70, 76), 0.42, 0.25, glow(186, 70, 76, 0.1)),
+    Lash: phys(rgb(40, 23, 23), 0.6, 0.2, BOTH),
+    LashLower: phys(rgb(136, 66, 68), 0.6, 0.2, BOTH),
+    Brow: phys(rgb(158, 118, 111), 0.75, 0.1, BOTH),
+    Hair: tuned(new THREE.MeshPhysicalMaterial({ map: streak, vertexColors: true, roughness: 0.33, specularIntensity: 1 }), 0.7, 'hair'),
     HairCap: phys(rgb(160, 126, 118), 0.8, 0.1),
     Headband_Black: phys(rgb(66, 61, 65), 0.55, 0.35, BOTH),
     Horn_Pink: phys(rgb(214, 40, 128), 0.22, 0.5, { clearcoat: 0.9, clearcoatRoughness: 0.05, ...BOTH }, 0.8),
@@ -147,7 +153,7 @@ function materials() {
   };
 }
 const clay = phys(rgb(206, 198, 200), 0.62, 0.3, BOTH, 0.5);
-const clayHair = tuned(new THREE.MeshPhysicalMaterial({ color: rgb(196, 186, 188), roughness: 0.6, specularIntensity: 0.4 }), 0.5, true);
+const clayHair = tuned(new THREE.MeshPhysicalMaterial({ color: rgb(196, 186, 188), roughness: 0.6, specularIntensity: 0.4 }), 0.5, 'hair');
 
 /* ---------- renderer, drawn only when something changes ---------- */
 let renderer, controls, queued = false, tween = null;
@@ -233,11 +239,12 @@ async function start() {
   camera.position.set(0, 0.1, 1);
 
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const gltf = await loader.loadAsync('assets/head.glb', (e) => {
+  const gltf = await loader.loadAsync('assets/head.glb?v=2', (e) => {
     if (e.total) status.textContent = `载入模型 ${Math.min(99, Math.round((e.loaded / e.total) * 100))}%`;
   });
-  const M = materials(), env = reflections(renderer);
+  const M = materials(), env = reflections(renderer, LIGHTS);
   for (const m of [...Object.values(M), clay, clayHair]) m.envMap = env; // not scene.environment: that would ignore each material's own reflection strength
+  M.Eye.envMap = reflections(renderer, []); // the eyes show only their own lamp
   gltf.scene.traverse((o) => {
     if (!o.isMesh) return;
     const name = ownerName(o), kind = o.material.name;

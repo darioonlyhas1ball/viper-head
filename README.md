@@ -4,7 +4,7 @@
 
 ## Blender 工程
 
-[`blender/ViperHead-Reference.blend`](blender/ViperHead-Reference.blend)（21 MB，用 Blender 5.3 制作）
+[`blender/ViperHead-Reference.blend`](blender/ViperHead-Reference.blend)（18 MB，用 Blender 5.3 制作）
 
 - 贴图、灯光，以及正面、斜面、侧面三个相机都在文件里，打开就能用
 - 选中 `Head`，在“形态键”里拖滑块：露齿笑、闭唇微笑、张口、闭左眼、闭右眼。全部归零就是中性脸
