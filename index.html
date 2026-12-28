@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Viper 头部参考模型</title>
+<meta name="description" content="可旋转、可调表情的 3D 头部参考模型">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#e5e1e6">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<main>
+  <section class="stage" aria-label="3D 模型">
+    <img class="poster" src="renders/smile_front.webp" alt="模型正面渲染图" width="1100" height="1360">
+    <canvas id="view" tabindex="0" aria-label="3D 头部模型，拖动旋转，滚轮或双指缩放，方向键也可以旋转"></canvas>
+    <p id="status" role="status">载入模型</p>
+  </section>
+
+  <aside class="panel">
+    <header>
+      <h1>Viper 头部参考模型</h1>
+      <p>拖动旋转，滚轮或双指缩放。</p>
+    </header>
+
+    <fieldset>
+      <legend>视角</legend>
+      <div class="seg" id="views">
+        <button type="button" data-view="front">正面</button>
+        <button type="button" data-view="oblique">斜面</button>
+        <button type="button" data-view="side">侧面</button>
+        <button type="button" data-view="back">背面</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>表情</legend>
+      <label class="slide"><span>露齿笑</span><input type="range" min="0" max="100" value="100" data-key="smile"><output>100</output></label>
+      <label class="slide"><span>闭唇微笑</span><input type="range" min="0" max="100" value="0" data-key="closed"><output>0</output></label>
+      <label class="slide"><span>张口</span><input type="range" min="0" max="100" value="0" data-key="open"><output>0</output></label>
+      <label class="slide"><span>闭左眼</span><input type="range" min="0" max="100" value="0" data-key="eyeL"><output>0</output></label>
+      <label class="slide"><span>闭右眼</span><input type="range" min="0" max="100" value="0" data-key="eyeR"><output>0</output></label>
+      <button type="button" class="plain" id="reset">全部归零（中性脸）</button>
+    </fieldset>
+
+    <fieldset>
+      <legend>显示</legend>
+      <div class="seg" id="look">
+        <button type="button" data-look="color" aria-pressed="true">上色</button>
+        <button type="button" data-look="clay" aria-pressed="false">白模</button>
+      </div>
+      <label class="check"><input type="checkbox" id="dressed" checked><span>头发和饰品</span></label>
+    </fieldset>
+  </aside>
+
+  <section class="gallery" aria-labelledby="g">
+    <h2 id="g">渲染图</h2>
+    <div class="shots">
+      <figure><img loading="lazy" src="renders/neutral_front.webp" width="1100" height="1360" alt="中性脸，正面"><figcaption>中性，正面</figcaption></figure>
+      <figure><img loading="lazy" src="renders/neutral_oblique.webp" width="1100" height="1360" alt="中性脸，斜面"><figcaption>中性，斜面</figcaption></figure>
+      <figure><img loading="lazy" src="renders/neutral_side.webp" width="1100" height="1360" alt="中性脸，侧面"><figcaption>中性，侧面</figcaption></figure>
+      <figure><img loading="lazy" src="renders/smile_front.webp" width="1100" height="1360" alt="露齿笑，正面"><figcaption>露齿笑，正面</figcaption></figure>
+      <figure><img loading="lazy" src="renders/smile_oblique.webp" width="1100" height="1360" alt="露齿笑，斜面"><figcaption>露齿笑，斜面</figcaption></figure>
+      <figure><img loading="lazy" src="renders/smile_side.webp" width="1100" height="1360" alt="露齿笑，侧面"><figcaption>露齿笑，侧面</figcaption></figure>
+    </div>
+    <p class="credit">这是用来看比例和转折的参考模型，不是游戏里使用的网格。头部基础网格来自 MakeHuman（CC0）。网页使用 three.js 和 meshoptimizer（MIT）。</p>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
